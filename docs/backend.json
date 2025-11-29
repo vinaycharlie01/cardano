@@ -1,0 +1,134 @@
+{
+  "entities": {
+    "WalletAnalysis": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "WalletAnalysis",
+      "type": "object",
+      "description": "Represents the analysis of a Cardano wallet, including risk score and detected patterns.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Wallet Analysis."
+        },
+        "walletAddress": {
+          "type": "string",
+          "description": "The Cardano wallet address that was analyzed."
+        },
+        "riskScore": {
+          "type": "number",
+          "description": "The risk score (0-100) generated from the analysis."
+        },
+        "patternsDetected": {
+          "type": "array",
+          "description": "List of suspicious patterns detected during the analysis.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "aiRecommendations": {
+          "type": "array",
+          "description": "AI-driven recommendations based on the risk analysis.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "analysisTimestamp": {
+          "type": "string",
+          "description": "Timestamp of when the analysis was performed.",
+          "format": "date-time"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N WalletAnalysis)"
+        }
+      },
+      "required": [
+        "id",
+        "walletAddress",
+        "riskScore",
+        "patternsDetected",
+        "aiRecommendations",
+        "analysisTimestamp",
+        "userId"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "googleId": {
+          "type": "string",
+          "description": "The Google ID of the user.",
+          "format": "string"
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user.",
+          "format": "email"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the user."
+        }
+      },
+      "required": [
+        "id",
+        "googleId",
+        "email",
+        "name"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "google.com"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Collection to store user profiles. Each document is uniquely identified by the user's Firebase Auth UID.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Auth UID of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/walletAnalyses/{walletAnalysisId}",
+        "definition": {
+          "entityName": "WalletAnalysis",
+          "schema": {
+            "$ref": "#/backend/entities/WalletAnalysis"
+          },
+          "description": "Subcollection to store wallet analyses for a specific user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Auth UID of the user."
+            },
+            {
+              "name": "walletAnalysisId",
+              "description": "The unique identifier for the wallet analysis document."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure secure and scalable data management for the Cardano Compliance AI application. It follows the principles of Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), and QAPs (Rules are not Filters). Authorization Independence is achieved through denormalization, specifically by including the `userId` in the `WalletAnalysis` documents, removing the need for `get()` calls in security rules.  Structural Segregation separates user data into private collections to maintain a homogeneous security posture.  Access Modeling utilizes Path-Based ownership for `WalletAnalysis` data associated with a user. This structure supports secure `list` operations by scoping the wallet analyses to a specific user, enabling the application of security rules based on the `request.auth.uid` without needing to filter the data after retrieval. Standard naming conventions and explicit state modeling enhance debuggability."
+  }
+}
